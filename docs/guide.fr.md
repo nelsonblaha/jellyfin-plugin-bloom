@@ -92,6 +92,7 @@ La page de réglages de Bloom (*Tableau de bord → Bloom*) a six onglets : **Me
    synchronisation. Cliquez dessus pour déplier ses réglages :
    - **Nom** : le crayon renomme l'ami sur votre serveur.
    - **Je partage** : ce que vous lui partagez. Modifiable à tout moment.
+   - **Envoyer en 720p à cet ami** active la [diffusion en 720p](#diffusion-en-720p) pour ce seul ami.
    - **Alice partage** : où va chacune de ses bibliothèques. **Ajouter à « Films »** (par défaut : mélangée aux
      vôtres), **Bibliothèque séparée** (une bibliothèque au nom de la sienne est créée, par exemple
      « Movies (Alice) ») ou **Ne pas importer**.
@@ -110,6 +111,32 @@ serveur dit quand chaque flux commence et se termine. Rien n'est conservé d'un 
 
 **Bibliothèques** règle comment ses éléments arrivent chez vous (ce que vous avez déjà, versions, badges, intros).
 La synchronisation se règle dans *Tableau de bord → Tâches planifiées → Bloom*.
+
+### Diffusion en 720p
+
+Si votre serveur relaie une vidéo, modifier le débit du lecteur peut laisser le premier trajet au débit
+d’origine. Cette option expérimentale, désactivée par défaut, confie l’encodage au serveur source.
+
+1. Compilez cette branche avec .NET 10 via `dotnet publish src/Jellyfin.Plugin.Bloom -c Release -o artifacts/plugin`.
+   Sauvegardez le dossier du plugin et les données de Bloom sur les deux serveurs. Installez la DLL obtenue
+   à la main sur chacun, en gardant une seule copie par serveur. Redémarrez Jellyfin quand personne ne regarde.
+2. Sur le serveur source, ouvrez **Mes amis**, dépliez l’ami destinataire, cochez **Envoyer en 720p** et
+   enregistrez. Aucun partage ne change. Synchronisez cet ami sur le serveur destinataire et relancez la
+   lecture. L’onglet **Activité** du serveur source compte les octets envoyés.
+3. Pour revenir au fichier original, décochez la case, synchronisez et relancez la lecture avant de rétablir
+   les anciennes DLL. La désactivation invalide immédiatement les listes de lecture existantes.
+
+Pour une vidéo SDR de type MKV ou MP4 dont les dimensions et la durée sont connues et le débit moyen
+dépasse 6 Mbit/s, Bloom ajoute `offersHls720` au catalogue de cet ami. Les versions compatibles utilisent
+automatiquement HLS. Les anciennes versions et les téléchargements gardent le fichier original. Cette
+option ne mesure pas les interruptions de lecture et ne fixe pas de plafond de débit.
+
+FFmpeg utilise le processeur du serveur source pour produire à la demande de la vidéo H.264 jusqu’à
+1280 × 720 à 4 Mbit/s et du son stéréo AAC à 160 kbit/s à partir de la première piste. Les sous-titres
+externes restent disponibles. Les sous-titres intégrés et les autres pistes audio nécessitent l’original.
+Aucune copie du film n’est conservée. Le démarrage et les sauts peuvent être lents. Chaque serveur
+encode au plus deux segments à la fois, avec un délai maximal de 30 secondes par segment. En cas
+d’échec, désactivez l’option pour retrouver l’original.
 
 ## Radarr et Sonarr
 

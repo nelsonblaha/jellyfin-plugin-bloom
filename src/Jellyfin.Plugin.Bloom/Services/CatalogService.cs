@@ -286,6 +286,7 @@ public sealed class CatalogService
             {
                 copy = entry.Item.ShallowCopy();
                 copy.StreamToken = StreamTokens.Compute(peer.StreamSecret, entry.Id);
+                copy.OffersHls720 = peer.BandwidthSaver && SourceStream.FromCatalog(copy) is not null;
                 var resolutions = previews![entry.Id].Select(TrickplayResolution.From)
                     .Where(r => r.IsValid).OrderBy(r => r.Width).Take(16).ToList();
                 if (resolutions.Count > 0)

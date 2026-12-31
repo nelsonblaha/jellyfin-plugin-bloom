@@ -36,6 +36,8 @@ shows once, with 2 versions.</sub></p>
 - **Their movies and shows land in your libraries**, with posters, summaries, subtitles and a badge with their
   name. In every Jellyfin app: web, TV, phone, Infuse…
 - **They play from your friend's server.** Nothing is copied.
+- **Experimental [720p streaming](docs/guide.md#lower-bitrate-streaming).** The sharing server can shrink
+  high-bitrate SDR video before it crosses a slow link. Both servers need this branch.
 - **No duplicates.** A movie that several of you have shows once, with a version for each copy.
 - **You choose** what each friend gets, and who on your server sees what they share.
 - **Radarr, Sonarr and Jellyseerr know what your friends have**, so it isn't downloaded twice.

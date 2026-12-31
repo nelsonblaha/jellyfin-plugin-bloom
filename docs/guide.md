@@ -88,6 +88,7 @@ Bloom's settings page (*Dashboard → Bloom*) has six tabs: **My friends**, **Ac
    Click it to unfold its settings:
    - **Name**: the pencil renames the friend on your server.
    - **I share**: what you share with them. Change it at any time.
+   - **Send 720p to this friend** enables [lower bitrate streaming](#lower-bitrate-streaming) for this friend only.
    - **Alice shares**: where each of their libraries goes. **Add to "Movies"** (the default: mixed with yours),
      **Separate library** (a library named after theirs is created, like "Films (Alice)"), or **Don't import**.
    - **Seen by**: everyone on your server (the default), or only the users you tick.
@@ -105,6 +106,31 @@ restart.
 
 **Libraries** sets how their items arrive in yours (what you already have, versions, badges, intros). Sync
 settings are under *Dashboard → Scheduled tasks → Bloom*.
+
+### Lower bitrate streaming
+
+A player setting on a relay can leave the original bitrate on the first link. This experimental option
+lets the server with the file do the encoding. It is off by default.
+
+1. Build this branch with .NET 10 using `dotnet publish src/Jellyfin.Plugin.Bloom -c Release -o artifacts/plugin`.
+   Back up Bloom's plugin directory and data on both servers. Follow the manual installation steps with
+   the resulting DLL on both servers, keeping one copy per server. Restart Jellyfin when idle.
+2. On the server with the file, open **My friends**, expand the receiving friend, check **Send 720p**
+   and save. This grants no new library access. On the receiving server, sync that friend and start a new
+   playback. The sharing server's Activity tab counts the bytes sent.
+3. To revert, clear the option, sync again and restart playback. Do this before rolling back either plugin.
+   A stale playlist stops working immediately when you disable the option.
+
+For SDR MKV and MP4 family videos with known dimensions and duration and a file average above 6 Mbps,
+Bloom advertises `offersHls720` in that friend's catalog. Compatible receivers use HLS automatically.
+Older versions keep using the original file. Downloads, including players using the download endpoint,
+still fetch the original. The setting does not enforce a bandwidth quota or measure buffering.
+
+Jellyfin's FFmpeg encodes on demand using CPU, H.264 at up to 1280 × 720 with a 4 Mbps video target and
+160 kbps stereo AAC from the first audio track. External subtitles remain available. Embedded subtitles
+and other audio tracks require the original. No extra movie file is kept. Each segment needs a new encode,
+so a slow CPU can delay startup and seeking. Two segments can encode at once per server, each with a
+30 second timeout. On failure, disable the option to return to the original.
 
 ## Radarr and Sonarr
 

@@ -54,7 +54,7 @@ public sealed class FederatedDownloadFilter : IAsyncResultFilter
         try
         {
             var lines = await File.ReadAllLinesAsync(strm).ConfigureAwait(false);
-            return Uri.TryCreate(lines.FirstOrDefault()?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri : null;
+            return Uri.TryCreate(lines.FirstOrDefault()?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? SourceStream.OriginalUrl(uri) : null;
         }
         catch (IOException)
         {

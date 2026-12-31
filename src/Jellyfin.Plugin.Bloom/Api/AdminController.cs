@@ -176,6 +176,7 @@ public class AdminController : ControllerBase
                 Busy = _sync.IsBusy(p.Id),
                 p.VisibleTo,
                 p.SharedLibraryIds,
+                p.BandwidthSaver,
                 p.Imports
             })
         };
@@ -463,6 +464,12 @@ public class AdminController : ControllerBase
                 var updated = request.SharedLibraryIds.Distinct().ToList();
                 sharesChanged = !updated.ToHashSet().SetEquals(p.SharedLibraryIds);
                 p.SharedLibraryIds = updated;
+            }
+
+            if (request.BandwidthSaver is bool enabled && enabled != p.BandwidthSaver)
+            {
+                p.BandwidthSaver = enabled;
+                sharesChanged = true;
             }
 
             foreach (var change in request.Imports ?? [])
@@ -847,6 +854,9 @@ public class AdminController : ControllerBase
 
         /// <summary>Gets or sets our libraries shared with this friend.</summary>
         public List<Guid>? SharedLibraryIds { get; set; }
+
+        /// <summary>Gets or sets whether to offer lower bitrate playback to this friend (null: unchanged).</summary>
+        public bool? BandwidthSaver { get; set; }
 
         /// <summary>Gets or sets import changes.</summary>
         public List<ImportChange>? Imports { get; set; }

@@ -36,6 +36,8 @@ n'apparaît qu'une fois, avec une version pour chacune et leurs deux noms sur le
 - **Leurs films et séries arrivent dans vos bibliothèques**, avec affiches, résumés, sous-titres et un badge à leur
   nom. Dans toutes les applis Jellyfin : web, TV, téléphone, Infuse…
 - **Ils se lisent depuis le serveur de votre ami.** Rien n'est copié.
+- **[Diffusion en 720p](docs/guide.fr.md#diffusion-en-720p) expérimentale.** Le serveur source peut réduire
+  le débit des vidéos SDR avant de les envoyer. Les deux serveurs doivent utiliser cette branche.
 - **Pas de doublons.** Un film que plusieurs d'entre vous ont n'apparaît qu'une fois, avec une version par copie.
 - **Vous choisissez** ce que reçoit chaque ami, et qui sur votre serveur voit ce qu'il partage.
 - **Radarr, Sonarr et Jellyseerr savent ce qu'ont vos amis** : rien n'est téléchargé deux fois.

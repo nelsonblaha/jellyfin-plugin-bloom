@@ -534,6 +534,7 @@
                     fingerprint: 'Fingerprint',
                     friendsSince: 'Friends since {0}',
                     iShare: 'I share',
+                    bandwidthSaver: 'Send 720p to this friend for SDR videos above 6 Mbps (uses this server’s CPU, first audio track only, no embedded subtitles).',
                     theyShareLabel: '{0} shares',
                     friendName: 'Name',
                     rename: 'Rename',
@@ -754,6 +755,7 @@
                     fingerprint: 'Empreinte',
                     friendsSince: 'Amis depuis le {0}',
                     iShare: 'Je partage',
+                    bandwidthSaver: 'Envoyer en 720p à cet ami les vidéos SDR de plus de 6 Mbit/s (utilise le processeur de ce serveur, première piste audio seule, sans sous-titres intégrés).',
                     theyShareLabel: '{0} partage',
                     friendName: 'Nom',
                     rename: 'Renommer',
@@ -1409,6 +1411,7 @@
                         '</div>' +
                         '<div class="bloom-field-label" id="' + id + '-shares">' + esc(t('iShare')) + '</div>' +
                         '<div class="bloom-libs" role="group" aria-labelledby="' + id + '-shares" data-role="shares">' + shareBoxes + '</div>' +
+                        '<div></div><label><input type="checkbox" data-role="saver"' + (peer.BandwidthSaver ? ' checked' : '') + '> ' + esc(t('bandwidthSaver')) + '</label>' +
                         '<div class="bloom-field-label">' + esc(t('theyShareLabel', peer.ShownName)) + '</div>' +
                         '<div data-role="imports">' + imports + '</div>' +
                         '<div class="bloom-field-label" id="' + id + '-audience">' + esc(t('whoSees')) + '</div>' +
@@ -1778,6 +1781,7 @@
                             VisibleTo: everyone ? null : Array.prototype.map.call(card.querySelectorAll('input[data-user]:checked'), function (box) { return box.getAttribute('data-user'); }),
                             Alias: card.querySelector('[data-role="alias"]').value.trim(),
                             SharedLibraryIds: checkedLibs(card.querySelector('[data-role="shares"]')),
+                            BandwidthSaver: card.querySelector('[data-role="saver"]').checked,
                             Imports: imports
                         });
                         message(msg, t('savedUpdating'), 'success');

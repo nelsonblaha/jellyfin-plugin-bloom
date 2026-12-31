@@ -65,6 +65,8 @@ written without a title, so that Jellyfin fetches it.
 | `GET /Bloom/Peer/Subtitle/{id}/{index}` | signature | external subtitles |
 | `GET /Bloom/Peer/Trickplay/{id}/{width}/{index}.jpg` | signature | an existing Jellyfin trickplay sheet for the shared video |
 | `GET /Bloom/Peer/Stream/{id}?p=&t=` | HMAC token | original file, with HTTP Range |
+| `GET /Bloom/Peer/Stream/{id}/index.m3u8?p=&t=` | same playback token | optional VOD manifest |
+| `GET /Bloom/Peer/Stream/{id}/{segment}.ts?p=&t=` | same playback token | one on-demand segment, numbered from zero |
 | `POST /Bloom/Peer/Notify` | signature | "my catalog changed", or "I just started" |
 | `POST /Bloom/Peer/Wake` | none | does nothing: wakes a server that sleeps when idle, before playback |
 | `POST /Bloom/Peer/Unpair` | signature | end of the friendship |

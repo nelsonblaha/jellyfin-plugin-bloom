@@ -399,6 +399,10 @@ public sealed class CatalogItem
     /// <summary>Gets or sets the stream token (playable items).</summary>
     public string? StreamToken { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether this item offers the 720p HLS stream in addition to the original.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OffersHls720 { get; set; }
+
     /// <summary>Gets or sets the available trickplay resolutions for this exact video file.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<TrickplayResolution>? Trickplay { get; set; }

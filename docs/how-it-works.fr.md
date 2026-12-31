@@ -68,6 +68,8 @@ fichier (« Serie.S01E02.1080p.WEB-DL ») est écrit sans titre, pour que Jellyf
 | `GET /Bloom/Peer/Subtitle/{id}/{index}` | signature | sous-titres externes |
 | `GET /Bloom/Peer/Trickplay/{id}/{width}/{index}.jpg` | signature | une planche d'aperçus déjà générée par Jellyfin pour la vidéo partagée |
 | `GET /Bloom/Peer/Stream/{id}?p=&t=` | jeton HMAC | fichier original, avec HTTP Range |
+| `GET /Bloom/Peer/Stream/{id}/index.m3u8?p=&t=` | même jeton de lecture | liste de lecture à la demande facultative |
+| `GET /Bloom/Peer/Stream/{id}/{segment}.ts?p=&t=` | même jeton de lecture | un segment à la demande, numéroté à partir de zéro |
 | `POST /Bloom/Peer/Notify` | signature | « mon catalogue a changé », ou « je viens de démarrer » |
 | `POST /Bloom/Peer/Wake` | aucune | ne fait rien : réveille un serveur en veille, avant une lecture |
 | `POST /Bloom/Peer/Unpair` | signature | fin de l'amitié |

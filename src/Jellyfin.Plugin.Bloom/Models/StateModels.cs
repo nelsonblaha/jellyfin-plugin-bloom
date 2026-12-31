@@ -125,6 +125,9 @@ public sealed class PeerRecord
     /// <summary>Gets or sets our libraries shared with this friend.</summary>
     public List<Guid> SharedLibraryIds { get; set; } = [];
 
+    /// <summary>Gets or sets a value indicating whether to offer source-side encoding to this friend.</summary>
+    public bool BandwidthSaver { get; set; }
+
     /// <summary>Gets or sets the friend's libraries and how we import them.</summary>
     public List<ImportRecord> Imports { get; set; } = [];
 

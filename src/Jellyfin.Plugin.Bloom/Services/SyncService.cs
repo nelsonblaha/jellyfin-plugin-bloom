@@ -555,6 +555,11 @@ public sealed class SyncService : IDisposable
                 }
 
                 var items = await FetchCatalogAsync(endpoint, import.RemoteLibraryId, cancellationToken).ConfigureAwait(false);
+                foreach (var item in items.Where(i => i.OffersHls720))
+                {
+                    SourceStream.SelectVariant(item);
+                }
+
                 // Posters the writer badges are recorded in one write at the end, not one per poster.
                 using var badgeBatch = _badger?.Batch();
                 var writer = new MediaWriter(
@@ -613,7 +618,7 @@ public sealed class SyncService : IDisposable
     }
 
     private string StreamUrl(PeerRecord peer, CatalogItem item)
-        => PeerClient.Combine(peer.Url, $"/Bloom/Peer/Stream/{Encode(item.Id)}?p={_identity.ServerId}&t={Encode(item.StreamToken ?? string.Empty)}");
+        => PeerClient.Combine(peer.Url, $"/Bloom/Peer/Stream/{Encode(item.Id)}{(item.OffersHls720 ? SourceStream.PlaylistSuffix : string.Empty)}?p={_identity.ServerId}&t={Encode(item.StreamToken ?? string.Empty)}");
 
     private async Task<List<CatalogItem>> FetchCatalogAsync(PeerEndpoint endpoint, string libraryId, CancellationToken cancellationToken)
     {

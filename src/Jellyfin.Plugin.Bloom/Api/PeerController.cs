@@ -14,6 +14,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Trickplay;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Net;
@@ -360,35 +361,117 @@ public class PeerController : ControllerBase
     [HttpHead("Stream/{itemId}")]
     public ActionResult Stream([FromRoute] Guid itemId, [FromQuery] string? p, [FromQuery] string? t)
     {
+        var (error, peer, video) = ResolveStream(itemId, p, t);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        var path = video!.Path;
+        if (HttpMethods.IsHead(Request.Method))
+        {
+            // A probe (is it there, how long is it): nothing is read, nothing to show.
+            return PhysicalFile(path, MimeTypes.GetMimeType(path), enableRangeProcessing: true);
+        }
+
+        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        return TrackedFile(peer!, video, file, MimeTypes.GetMimeType(path));
+    }
+
+    /// <summary>Lists only segments of this friend's authorized rendition.</summary>
+    [HttpGet("Stream/{itemId}/index.m3u8")]
+    [HttpHead("Stream/{itemId}/index.m3u8")]
+    public ActionResult Playlist([FromRoute] Guid itemId, [FromQuery] string? p, [FromQuery] string? t)
+    {
+        var (error, stream, _, _) = ResolveVariant(itemId, p, t);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return Content(stream!.Playlist(p!, t!), "application/vnd.apple.mpegurl");
+    }
+
+    /// <summary>Encodes one independently seekable segment on the server that owns the file.</summary>
+    [HttpGet("Stream/{itemId}/{segment:int}.ts")]
+    public async Task<ActionResult> Segment(
+        [FromRoute] Guid itemId, [FromRoute] int segment, [FromQuery] string? p, [FromQuery] string? t, [FromServices] IMediaEncoder encoder)
+    {
+        var (error, stream, peer, video) = ResolveVariant(itemId, p, t);
+        if (error is not null || segment < 0 || segment >= stream!.Count)
+        {
+            return error ?? NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        try
+        {
+            var bytes = await stream.EncodeAsync(encoder.EncoderPath, video!.Path, segment, HttpContext.RequestAborted).ConfigureAwait(false);
+            if (bytes is null)
+            {
+                Response.Headers.RetryAfter = "2";
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            return TrackedFile(peer!, video, new MemoryStream(bytes, writable: false), "video/mp2t");
+        }
+        catch (OperationCanceledException) when (!HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            return StatusCode(StatusCodes.Status504GatewayTimeout);
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _logger.LogWarning("Bloom: source encoding failed for item {Id}, segment {Segment}", itemId, segment);
+            return StatusCode(StatusCodes.Status502BadGateway);
+        }
+    }
+
+    private (ActionResult? Error, SourceStream? Stream, PeerRecord? Peer, Video? Video) ResolveVariant(Guid itemId, string? p, string? t)
+    {
+        var (error, peer, video) = ResolveStream(itemId, p, t);
+        if (error is not null || peer?.BandwidthSaver != true || video is not (Movie or Episode)
+            || video.VideoType != VideoType.VideoFile || !video.IsFileProtocol || !Path.IsPathFullyQualified(video.Path))
+        {
+            return (error ?? NotFound(), null, null, null);
+        }
+
+        var track = video.GetDefaultVideoStream();
+        var stream = SourceStream.Create(track?.Width, track?.Height, track?.VideoRangeType.ToString(),
+            video.Container, video.Size is > 0 ? video.Size : new FileInfo(video.Path).Length, video.RunTimeTicks);
+        return stream is null ? (NotFound(), null, null, null) : (null, stream, peer, video);
+    }
+
+    private (ActionResult? Error, PeerRecord? Peer, Video? Video) ResolveStream(Guid itemId, string? p, string? t)
+    {
         var peer = _store.FindPeer(p);
         if (peer is null || !peer.Enabled || peer.RevokedByPeer || !StreamTokens.Verify(peer.StreamSecret, itemId, t))
         {
-            return StatusCode(StatusCodes.Status403Forbidden);
+            return (StatusCode(StatusCodes.Status403Forbidden), null, null);
         }
 
         if (_libraryManager.GetItemById(itemId) is not Video video || !_catalog.IsItemShared(peer, video))
         {
-            return NotFound();
+            return (NotFound(), null, null);
         }
 
         if (string.IsNullOrEmpty(video.Path) || !System.IO.File.Exists(video.Path))
         {
-            return NotFound();
+            return (NotFound(), null, null);
         }
 
-        if (HttpMethods.IsHead(Request.Method))
-        {
-            // A probe (is it there, how long is it): nothing is read, nothing to show.
-            return PhysicalFile(video.Path, MimeTypes.GetMimeType(video.Path), enableRangeProcessing: true);
-        }
+        return (null, peer, video);
+    }
 
+    private ActionResult TrackedFile(PeerRecord peer, Video video, Stream content, string mime)
+    {
         // What goes out is counted: the activity page shows who reads what, and the log says when it starts and ends.
         // Jellyfin seeks the file to the start of the range asked for and copies what it needs, so counting the reads
         // counts what was sent; the response's Content-Length says what was promised.
         var stream = _activity.InboundStarted(peer, video, Request.Headers.UserAgent.ToString(), HttpContext.Connection.RemoteIpAddress?.ToString());
         var response = Response;
         var file = new StreamActivity.CountingReadStream(
-            new FileStream(video.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan),
+            content,
             _activity,
             stream,
             () => response.ContentLength);
@@ -401,7 +484,7 @@ public class PeerController : ControllerBase
                 return Task.CompletedTask;
             },
             (stream, file));
-        return File(file, MimeTypes.GetMimeType(video.Path), enableRangeProcessing: true);
+        return File(file, mime, enableRangeProcessing: true);
     }
 
     /// <summary>
